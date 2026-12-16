@@ -142,7 +142,9 @@ test('gira los controles y los ajustes sin reiniciar la escucha',async({page})=>
 test('giro automático estable con el teléfono plano y cambio a manual',async({page})=>{
   await page.goto('/')
   await page.getByLabel('Configuración').first().click()
-  await page.getByLabel('Giro automático').check()
+  const automatic = page.getByLabel('Giro automático')
+  await automatic.click()
+  await expect(automatic).toBeChecked()
   await page.getByLabel('Cerrar').click()
   await page.reload()
   const rotate=page.getByLabel('Girar pantalla')
