@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {AudioLines,Settings2,Mic,Square,X,Copy,Download,Trash2,ChevronDown,ArrowDown,Heart} from 'lucide-react'
-import {browser,deepgram,Recognition,type Line} from './speech'
+import {AudioLines,Settings2,Mic,Square,X,Copy,Download,Trash2,ChevronDown,ArrowDown,Heart,RotateCw} from 'lucide-react'
+import {browser,deepgram,Recognition,canSetNoise,type Noise,type Line} from './speech'
 import {save,unlock} from './vault'
+import {useRotation} from './useRotation'
 import './style.css'
 
-const defaults={dg:false,lang:'es-CL',group:false,size:34,yellow:false,wake:true}
+const defaults={automatic:false,dg:false,noise:'off' as Noise,lang:'es-CL',group:false,size:34,yellow:false,wake:true}
 function initial(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('preferences')||'{}')} as typeof defaults}
   catch{return defaults}
@@ -21,7 +22,9 @@ function Wave(){
 }
 function App(){
   const [prefs,set]=useState(initial)
-  const {dg,lang,group,size,yellow,wake}=prefs
+  const {dg,noise,lang,group,size,yellow,wake}=prefs
+  const rotation=useRotation(prefs.automatic)
+  const [actualNoise,setActualNoise]=useState<boolean>()
   const [key,setKey]=useState(''), [password,pass]=useState('')
   const [saved,remember]=useState(()=>{try{return !!localStorage.getItem('vault')}catch{return false}})
   const [notice,notify]=useState(''),[error,warn]=useState('')
@@ -68,8 +71,10 @@ function App(){
     warn('')
     if(!window.isSecureContext)return warn('Abre CaptionThem mediante HTTPS para usar el micrófono.')
     const id=++session.current
+    setActualNoise(undefined)
     state('Conectando')
     const events={
+      noise(value:boolean|undefined){if(id===session.current)setActualNoise(value)},
       reconnecting(){if(id===session.current)state('Reconectando')},
       ready(){if(id===session.current)state('Escuchando')},
       update(items:Line[],final:boolean){
@@ -84,7 +89,7 @@ function App(){
       }
     }
     try{
-      const close=dg?deepgram(lang,key.trim(),group,events):browser(lang,events)
+      const close=dg?deepgram(lang,key.trim(),group,events,noise):browser(lang,events,noise)
       stop.current=()=>{
         close()
         window.setTimeout(()=>events.end(),2500)
@@ -98,9 +103,14 @@ function App(){
       pass('');notify(saved?'Clave desbloqueada.':'Clave cifrada en este dispositivo.')
     }catch{notify('No se pudo acceder a la clave. Revisa la contraseña y el almacenamiento.')}
   }
-  return <div className={'app '+(live?'live':'')}>
+  return <div className={'app '+(live?'live ':'')+(rotation.flipped?'flipped':'')}>
     <header><span className="brand"><AudioLines size={30} strokeWidth={2.6}/>CaptionThem</span>
-      <button aria-label="Configuración" onClick={settings}><Settings2/></button></header>
+      <div className="tools">
+        <button aria-label="Girar pantalla 180 grados" title="Girar 180° y usar modo manual" aria-pressed={rotation.flipped}
+          onClick={()=>{set({...prefs,automatic:false});rotation.manual()}}><RotateCw/></button>
+        <button aria-label="Configuración" onClick={settings}><Settings2/></button>
+      </div>
+    </header>
     <main ref={paper} onScroll={e=>{
       const p=e.currentTarget
       scrollBack(p.scrollHeight-p.clientHeight-p.scrollTop>60)
@@ -145,9 +155,25 @@ function App(){
           {(saved||key)&&<button onClick={()=>{localStorage.removeItem('vault');remember(false);setKey('');pass('');notify('Clave eliminada.')}}>Eliminar clave</button>}
           <label>Distinguir hablantes (coste extra)<input type="checkbox" checked={group} onChange={()=>set({...prefs,group:!group})}/></label>
         </>}
+        {canSetNoise(dg)?<>
+          <label>Supresión de ruido<select value={noise} onChange={e=>set({...prefs,noise:e.target.value as Noise})}>
+            <option value="off">Desactivada</option>
+            <option value="on">Activada</option>
+            <option value="auto">Automática</option>
+          </select></label>
+          <p>{busy ? (actualNoise===undefined?'El navegador no informa el estado del filtro.':
+            'Filtro del micrófono: '+(actualNoise?'activado':'desactivado')) :
+            'Prueba sin filtro para voces lejanas. Si hay mucho ruido de fondo, compara con el filtro activado.'}</p>
+        </>:<p>El navegador controla la supresión de ruido con este motor.</p>}
         <label>Idioma<select value={lang} onChange={e=>set({...prefs,lang:e.target.value})}>
           <option value="es-CL">{dg?'Español latinoamericano':'Español (Chile)'}</option><option value="es">Español</option><option value="en-US">Inglés</option></select></label>
       </fieldset>
+      <label>Giro automático<input type="checkbox" checked={prefs.automatic} onChange={async e=>{
+        const automatic=e.target.checked
+        if(!automatic||await rotation.enable())set(old=>({...old,automatic}))
+      }}/></label>
+      <p>Inclina el teléfono con el micrófono hacia la otra persona. El botón de giro invierte la pantalla 180° y vuelve al modo manual.</p>
+      {rotation.issue&&<p role="alert">{rotation.issue} {prefs.automatic&&<button onClick={rotation.enable}>Activar sensor</button>}</p>}
       <label>Tamaño del texto · {size} px<input type="range" min="18" max="62" step="4" value={size} onChange={e=>set({...prefs,size:+e.target.value})}/></label>
       <label>Texto amarillo<input type="checkbox" checked={yellow} onChange={()=>set({...prefs,yellow:!yellow})}/></label>
       <label>Mantener pantalla activa<input type="checkbox" checked={wake} onChange={()=>set({...prefs,wake:!wake})}/></label>

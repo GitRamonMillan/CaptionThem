@@ -88,3 +88,78 @@ test('reintenta una sola vez tras perder una sesión activa',async({page})=>{
   await expect(page.getByRole('alert')).toContainText('Web Speech')
   await expect(page.locator('article')).toHaveText('Hola')
 })
+
+test('Web Speech recibe la pista con el filtro elegido y la libera al parar',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.assign(window,{SpeechRecognition:class {
+      onstart!:()=>void
+      onend!:()=>void
+      start(track:MediaStreamTrack){
+        document.body.dataset.noise=String(track.getSettings().noiseSuppression)
+        Object.assign(window,{testTrack:track})
+        this.onstart()
+      }
+      stop(){this.onend()}
+    }})
+  })
+  await page.goto('/')
+  for(const expected of ['false','true']){
+    if(expected==='true'){
+      await page.getByLabel('Configuración').first().click()
+      await page.getByLabel('Supresión de ruido').selectOption('on')
+      await page.reload()
+    }
+    await page.getByLabel('Iniciar').click()
+    await expect(page.locator('body')).toHaveAttribute('data-noise',expected)
+    await page.getByLabel('Detener').click()
+    expect(await page.evaluate(()=>Reflect.get(window,'testTrack').readyState)).toBe('ended')
+  }
+})
+
+test('gira los controles y los ajustes sin reiniciar la escucha',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.assign(window,{SpeechRecognition:class {
+      onstart!:()=>void
+      onend!:()=>void
+      start(){this.onstart()}
+      stop(){this.onend()}
+    }})
+  })
+  await page.goto('/')
+  await page.getByLabel('Iniciar').click()
+  await expect(page.locator('.provider')).toContainText('Escuchando')
+  const rotate=page.getByLabel('Girar pantalla')
+  await rotate.click()
+  await expect(rotate).toHaveAttribute('aria-pressed','true')
+  await page.getByLabel('Configuración').first().click()
+  await expect(page.locator('dialog')).toHaveCSS('transform','matrix(-1, 0, 0, -1, 0, 0)')
+  await page.getByLabel('Cerrar').click()
+  await rotate.click()
+  await expect(rotate).toHaveAttribute('aria-pressed','false')
+  await page.getByLabel('Detener').click()
+})
+
+test('giro automático estable con el teléfono plano y cambio a manual',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Configuración').first().click()
+  await page.getByLabel('Giro automático').check()
+  await page.getByLabel('Cerrar').click()
+  await page.reload()
+  const rotate=page.getByLabel('Girar pantalla')
+  await expect(rotate).toBeVisible()
+  const tilt=(beta:number)=>page.evaluate(value=>{
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:value,gamma:0}))
+  },beta)
+  await tilt(-70)
+  await expect(rotate).toHaveAttribute('aria-pressed','true')
+  await tilt(3)
+  await expect(rotate).toHaveAttribute('aria-pressed','true')
+  await tilt(65)
+  await expect(rotate).toHaveAttribute('aria-pressed','false')
+  await rotate.click()
+  await tilt(-70)
+  await tilt(70)
+  await expect(rotate).toHaveAttribute('aria-pressed','true')
+  await page.getByLabel('Configuración').first().click()
+  await expect(page.getByLabel('Giro automático')).not.toBeChecked()
+})

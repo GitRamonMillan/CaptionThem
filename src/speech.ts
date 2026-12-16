@@ -1,12 +1,35 @@
 export type Line = {text:string; speaker?:number}
 type Events = {
+  noise:(enabled:boolean|undefined)=>void
   reconnecting:()=>void
   ready:()=>void
   update:(lines:Line[],final:boolean)=>void
   end:(error?:string)=>void
 }
 export const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-export function browser(lang:string, events:Events){
+// Older engines silently ignore start(track). Avoid opening a second microphone there.
+const chromeVersion=Number(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1])
+export function canSetNoise(dg:boolean){
+  const trackInput=chromeVersion>=135 && !/Android|Mobile/.test(navigator.userAgent)
+  return !!navigator.mediaDevices?.getSupportedConstraints().noiseSuppression && (dg||trackInput)
+}
+export type Noise='off'|'on'|'auto'
+function microphone(noise:Noise){
+  const audio:MediaTrackConstraints={channelCount:1}
+  if(noise!=='auto')audio.noiseSuppression={ideal:noise==='on'}
+  return navigator.mediaDevices.getUserMedia({audio})
+}
+export function browser(lang:string, events:Events,noise:Noise){
+  let track:MediaStreamTrack|undefined
+  function end(message?:string){
+    stopped=true
+    track?.stop()
+    events.end(message)
+  }
+  function start(){
+    if(track)recognition.start(track)
+    else recognition.start()
+  }
   const recognition = new Recognition()
   recognition.lang=lang
   recognition.continuous=true
@@ -34,31 +57,40 @@ export function browser(lang:string, events:Events){
       return
     }
     stopped=true
-    events.end(error==='not-allowed'?'Permite el acceso al micrófono y al reconocimiento de voz.':
+    end(error==='not-allowed'?'Permite el acceso al micrófono y al reconocimiento de voz.':
       error==='network'?(navigator.onLine
         ?'Web Speech no pudo conectar con el servicio de voz. Si usas el navegador integrado de Codex, abre esta página en Google Chrome.'
         :'Sin conexión a Internet. Reconecta el dispositivo y toca el micrófono.'):'El navegador interrumpió el reconocimiento. Revisa el micrófono y el idioma.')
   }
   recognition.onend=()=>{
-    if(stopped)return events.end()
-    if(++silent>4)return events.end('El navegador dejó de escuchar. Toca el micrófono para reiniciar.')
+    if(stopped)return end()
+    if(++silent>4)return end('El navegador dejó de escuchar. Toca el micrófono para reiniciar.')
     const delay=retry?1000:300
     retry=false
     timer=window.setTimeout(()=>{
       timer=0
       if(stopped)return
-      try{recognition.start()}catch{events.end('No se pudo reanudar el reconocimiento.')}
+      try{start()}catch{end('No se pudo reanudar el reconocimiento.')}
     },delay)
   }
-  recognition.start()
+  if(noise!=='auto'&&canSetNoise(false)){
+    void microphone(noise).then(stream=>{
+      track=stream.getAudioTracks()[0]
+      if(stopped)return track.stop()
+      events.noise(track.getSettings().noiseSuppression)
+      track.onended=()=>{recognition.abort();end('Se desconectó el micrófono.')}
+      start()
+    }).catch(()=>end('No se pudo usar el micrófono. Revisa los permisos o selecciona Automática en Supresión de ruido.'))
+  }else start()
   return ()=>{
     stopped=true
-    if(timer){clearTimeout(timer);events.end();return}
+    if(timer||(!track&&noise!=='auto'&&canSetNoise(false))){clearTimeout(timer);end();return}
     recognition.stop()
+    track?.stop()
   }
 }
 type Word={word:string;punctuated_word?:string;speaker?:number}
-export function deepgram(lang:string,key:string,group:boolean,events:Events){
+export function deepgram(lang:string,key:string,group:boolean,events:Events,noise:Noise){
   const ctx=new AudioContext()
   let stream:MediaStream|undefined, socket:WebSocket|undefined, node:AudioWorkletNode|undefined
   let stopped=false, done=false
@@ -77,8 +109,9 @@ export function deepgram(lang:string,key:string,group:boolean,events:Events){
   async function start(){
     try{
       const resumed=ctx.resume()
-      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}})
+      stream=await microphone(noise)
       if(stopped)return release()
+      events.noise(stream.getAudioTracks()[0].getSettings().noiseSuppression)
       stream.getAudioTracks()[0].onended=()=>finish('Se desconectó el micrófono.')
       await resumed
       await ctx.audioWorklet.addModule('./pcm.js')

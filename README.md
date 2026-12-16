@@ -9,6 +9,13 @@
 > [!NOTE]
 > **CaptionThem is under development.**
 
+> [!IMPORTANT]
+> **Conversation privacy · Web Speech does not guarantee on-device processing.**
+>
+> CaptionThem does not save audio recordings or send conversations to a CaptionThem server. The default Web Speech mode requires no API key, but your browser may send audio to an external speech recognition service. If you need audio to stay on your device, this mode cannot guarantee that.
+>
+> If you select Deepgram, audio goes directly to Deepgram for transcription. CaptionThem keeps the transcript in memory until you clear it or reload the page. Any copies or downloads you make are separate.
+
 CaptionThem is a static progressive web app (PWA) that displays live captions using your phone’s microphone. It uses React, TypeScript, and Vite and requires no application server.
 
 ### Support the project
@@ -42,6 +49,27 @@ Web Speech is the default engine. Availability depends on your browser, which ma
 
 Your key stays in memory unless you save it with a password using PBKDF2 and AES-GCM in `localStorage`. Use a project with limited permissions and a spending cap. Encryption cannot protect an unlocked key from malicious scripts. There is no password recovery option. You can delete the key in Settings. Reloading the page clears the transcript. Copy or download the confirmed text from Settings before leaving.
 
+### Rotating the screen
+
+Point the phone’s bottom microphone toward the person speaking while keeping the captions upright.
+
+- **Manual (default).** Tap the circular arrow next to Settings to turn the captions and controls 180° without interrupting transcription. Tapping it again reverses the turn. The button also turns off automatic rotation.
+- **Automatic.** Enable **Configuración → Giro automático** and allow sensor access if prompted. Tilt the phone slightly so the sensor can detect which end is higher. On a flat surface, the app keeps the last orientation. If the sensor is unavailable, use the arrow.
+
+### Microphone noise suppression
+
+Stop listening, then open **Configuración → Supresión de ruido**. CaptionThem remembers your preference for the next session.
+
+| Setting | When to try it |
+| --- | --- |
+| **Desactivada** (Off, default) | Try this if quieter voices or people farther from the phone are hard to pick up. |
+| **Activada** (On) | Try this when steady background noise interferes with speech. |
+| **Automática** (Automatic) | Let the browser choose how to process the audio. |
+
+CaptionThem offers this control with Deepgram on supported devices and with Web Speech in compatible desktop versions of Chrome (135 or later). With Web Speech in Safari or Chrome for Android, the browser manages the filter.
+
+The browser may not apply your preference. While listening, open Settings to check the filter status if the browser reports it. To compare accuracy, repeat the same phrase from the same distance with the filter on and off.
+
 ### Pending manual checks
 
 On iPhone and Android, test granting and denying microphone access, pauses, orientation changes, screen locking, and network recovery. Measure how long the first words take to appear with Chilean Spanish speakers. Check Deepgram’s speaker labels with two participants. In the provider’s console, verify the session cost and confirm that billing stops when the session ends.
@@ -54,6 +82,13 @@ On iPhone and Android, test granting and denying microphone access, pauses, orie
 
 > [!NOTE]
 > **CaptionThem está en desarrollo.**
+
+> [!IMPORTANT]
+> **Privacidad de las conversaciones · Web Speech no garantiza el procesamiento local.**
+>
+> CaptionThem no guarda grabaciones de audio ni envía las conversaciones a un servidor propio. El modo predeterminado, Web Speech, funciona sin clave de API, pero el navegador puede enviar el audio a un servicio externo de reconocimiento de voz. Si necesitas que el audio permanezca en tu dispositivo, este modo no ofrece esa garantía.
+>
+> Si eliges Deepgram, el audio se envía directamente a Deepgram para su transcripción. CaptionThem mantiene el texto en memoria hasta que lo borres o recargues la página. Las copias y descargas que hagas se conservan por separado.
 
 PWA estática para mostrar subtítulos desde el micrófono del teléfono. Usa React, TypeScript y Vite. No requiere servidor de aplicación.
 
@@ -87,6 +122,27 @@ Publica el contenido de dist/ en un sitio estático HTTPS. Abre el sitio en Safa
 Web Speech es el motor inicial. Su disponibilidad depende del navegador y puede enviar audio a su servicio de reconocimiento. Para conversaciones grupales selecciona Deepgram en Configuración, introduce tu propia clave y activa Distinguir hablantes. El audio sale hacia Deepgram y puede generar cargos. No hay cambio automático a un motor de pago. Las etiquetas distinguen voces y pueden cambiar cuando se solapan. La interfaz usa es-CL para Web Speech y es-419 para Deepgram.
 
 La clave solo vive en memoria salvo que la guardes con contraseña (PBKDF2 y AES-GCM en localStorage). Usa un proyecto con permisos y gasto limitados. El cifrado no protege una clave desbloqueada frente a scripts maliciosos. No hay recuperación de contraseña. Puedes eliminar la clave en Configuración. La transcripción se pierde al recargar. Copia o descarga el texto confirmado desde Configuración antes de salir.
+
+### Giro de pantalla
+
+Puedes apuntar el micrófono inferior del teléfono hacia quien habla y seguir leyendo los subtítulos al derecho.
+
+- **Manual (predeterminado).** Toca la flecha circular junto a Configuración para girar los subtítulos y los controles 180° sin interrumpir la transcripción. Tócala de nuevo para volver a la posición anterior. El botón también desactiva el giro automático.
+- **Automático.** Activa **Configuración → Giro automático** y permite el acceso al sensor si se solicita. Inclina un poco el teléfono para que el sensor detecte qué extremo está más alto. Si lo dejas plano, la app conserva la última orientación. Si el sensor no está disponible, usa la flecha.
+
+### Supresión de ruido del micrófono
+
+Detén la escucha y abre **Configuración → Supresión de ruido**. CaptionThem recuerda tu preferencia para la próxima sesión.
+
+| Opción | Cuándo probarla |
+| --- | --- |
+| **Desactivada** (predeterminada) | Si cuesta captar las voces más bajas o alejadas del teléfono. |
+| **Activada** | Si un ruido de fondo constante dificulta reconocer las palabras. |
+| **Automática** | Si prefieres que el navegador decida cómo procesar el audio. |
+
+CaptionThem ofrece este control con Deepgram en dispositivos compatibles y con Web Speech en versiones compatibles de Chrome de escritorio (135 o posterior). Con Web Speech en Safari o Chrome para Android, el navegador controla el filtro.
+
+El navegador puede no aplicar tu preferencia. Durante la escucha, abre Configuración para consultar el estado del filtro si el navegador lo informa. Para comparar la precisión, repite la misma frase desde la misma distancia con el filtro activado y desactivado.
 
 ### Verificación manual pendiente
 
