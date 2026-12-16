@@ -1,0 +1,64 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#faf9fc;--accent:#bfabff;accent-color:var(--accent)}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border:0;background:#171719;border-radius:50px;min-height:46px;min-width:46px;touch-action:manipulation;transition:background .2s,transform .2s}
+button:active{transform:scale(.94)}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #ab8af9;outline-offset:3px}
+@media(hover:hover){button:hover{background:#29282d}}
+header,.brand{display:flex;align-items:center}
+header{justify-content:space-between;padding:clamp(16px,3.6vh,38px) clamp(20px,4vw,66px)}
+.brand{gap:10px;font-size:21px;letter-spacing:-.85px;font-weight:650}
+.brand svg{color:var(--accent)}
+main{flex:1;display:flex;min-height:0;overflow:auto;overscroll-behavior:contain}
+.empty{margin:auto;text-align:center;padding:0 15px 2vh;width:100%}
+.wave{display:block;width:min(95%,490px);max-height:19vh;margin:0 auto clamp(20px,4vh,42px);filter:drop-shadow(0 0 11px #9164fc70)}
+h1{margin:0;font-weight:550;letter-spacing:-.048em;font-size:clamp(29px,4vw,46px)}
+p{color:#aaa9b1;line-height:1.5}
+.empty p{font-size:clamp(16px,1.6vw,20px);margin:12px 0 0}
+article{margin:auto auto 0;width:min(100%,1050px);padding:20px clamp(22px,5vw,52px);line-height:1.37;letter-spacing:-.025em;overflow-wrap:anywhere}
+article div+div{margin-top:.45em}
+strong{display:block;font-size:.58em;letter-spacing:0}
+.draft{color:#aaa9b1}
+footer{text-align:center;position:relative;padding:20px 12px clamp(10px,3vh,36px)}
+.controls{display:flex;align-items:center;justify-content:center;gap:clamp(32px,7vw,62px)}
+.controls button:not(.mic){font-size:21px;width:54px;height:54px;letter-spacing:-1px;font-weight:500}
+.mic{width:86px;height:86px;background:var(--accent);color:#120b20;box-shadow:0 0 0 8px #1c1728,0 0 45px #9864ff33}
+.mic:hover,.done:hover{background:#d4c6ff}
+.live .mic{background:#ffaaa9;box-shadow:0 0 0 8px #291819}
+.live .wave{animation:pulse 1.6s ease infinite alternate}
+@keyframes pulse{to{transform:scaleY(.6);opacity:.75}}
+@media(prefers-reduced-motion:reduce){.live .wave{animation:none}}
+.provider{background:none;color:#aaa9b1;font-size:14px;margin-top:20px;padding:0 10px}
+i{width:7px;height:7px;background:var(--accent);border-radius:100%;margin-right:2px}
+.live i{background:#84e8b0}
+.latest{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:0 15px}
+[role=alert]{color:#ffb8ba;margin:0 auto 24px;max-width:440px}
+dialog{width:min(450px,94vw);background:#111113;border:1px solid #303035;border-radius:25px;padding:22px;max-height:90dvh;color:white}
+dialog::backdrop{background:#000b;backdrop-filter:blur(6px)}
+dialog header{padding:0 0 12px}
+dialog button{background:#242428;padding:0 13px}
+dialog p{font-size:14px}
+h2{margin:0;font-size:23px;letter-spacing:-.7px}
+fieldset{padding:0;border:0;min-width:0;margin:0}
+label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:17px 0}
+input,select{background:#232326;border:1px solid #363639;border-radius:12px;padding:12px;width:100%;min-width:0}
+input[type=checkbox]{width:23px;height:23px}
+.actions{display:flex;flex-wrap:wrap;gap:5px;font-size:14px}
+.actions svg{width:17px}
+.done{background:var(--accent);color:#151122;width:100%;font-weight:bold}
+a{color:var(--accent)}
+@media(max-height:560px){
+.app>header{padding:5px 18px}
+.wave{max-height:12vh;margin-bottom:6px}
+footer{padding:6px}
+.controls .mic{width:54px;height:54px;box-shadow:none}
+.provider{margin-top:0;min-height:34px}
+.empty p{margin-top:3px}
+}
+[role=alert] button{display:flex;margin:10px auto 0;padding:0 16px;color:white}
+.support{border-top:1px solid #363639;margin-top:20px;padding-top:18px}
+.support h3{margin:0;font-size:16px}
+.support p{margin:6px 0}
+.support a{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-underline-offset:4px}
