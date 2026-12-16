@@ -4,6 +4,8 @@
 
 ## English
 
+[Open CaptionThem](https://gitramonmillan.github.io/CaptionThem/)
+
 > [!NOTE]
 > **CaptionThem is under development.**
 
@@ -47,6 +49,8 @@ On iPhone and Android, test granting and denying microphone access, pauses, orie
 ---
 
 ## Español
+
+[Abrir CaptionThem](https://gitramonmillan.github.io/CaptionThem/)
 
 > [!NOTE]
 > **CaptionThem está en desarrollo.**
