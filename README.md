@@ -49,12 +49,24 @@ Web Speech is the default engine. Availability depends on your browser, which ma
 
 Your key stays in memory unless you save it with a password using PBKDF2 and AES-GCM in `localStorage`. Use a project with limited permissions and a spending cap. Encryption cannot protect an unlocked key from malicious scripts. There is no password recovery option. You can delete the key in Settings. Reloading the page clears the transcript. Copy or download the confirmed text from Settings before leaving.
 
+To clear the transcript, stop listening, tap the eraser beside the rotation button and confirm. The app version appears below the language selector.
+
 ### Rotating the screen
 
 Point the phone’s bottom microphone toward the person speaking while keeping the captions upright.
 
 - **Manual (default).** Tap the circular arrow next to Settings to turn the captions and controls 180° without interrupting transcription. Tapping it again reverses the turn. The button also turns off automatic rotation.
 - **Automatic.** Enable **Configuración → Giro automático** and allow sensor access if prompted. Tilt the phone slightly so the sensor can detect which end is higher. On a flat surface, the app keeps the last orientation. If the sensor is unavailable, use the arrow.
+
+### Experimental speaker colors for Web Speech
+
+In desktop Chrome 135+, stop listening and enable **Configuración → Web Speech API → Distinguir hablantes (experimental)**. The switch defaults to off and is independent of Deepgram. CaptionThem remembers the switch. Each new listening session starts with empty voice profiles.
+
+When someone speaks again, CaptionThem tries to reuse their color for the whole caption. This feature is unavailable in Safari and Chrome for Android. If the analyzer fails to start, transcription can continue without speaker colors.
+
+The app estimates pitch and brightness locally from the microphone track used by Web Speech. It keeps up to six profiles in memory and stores no audio. The browser may still send speech to its recognition provider. Short, ambiguous or grouped results can remain uncolored. Delayed results, similar voices, changes in pitch and overlapping speech can cause incorrect labels, including in copied or exported text.
+
+To evaluate accuracy, alternate two speakers for 20 phrases, including returns after pauses. Count correct returns, wrong colors and uncolored phrases separately. Repeat with background noise and with speakers of similar pitch.
 
 ### Microphone noise suppression
 
@@ -123,12 +135,24 @@ Web Speech es el motor inicial. Su disponibilidad depende del navegador y puede 
 
 La clave solo vive en memoria salvo que la guardes con contraseña (PBKDF2 y AES-GCM en localStorage). Usa un proyecto con permisos y gasto limitados. El cifrado no protege una clave desbloqueada frente a scripts maliciosos. No hay recuperación de contraseña. Puedes eliminar la clave en Configuración. La transcripción se pierde al recargar. Copia o descarga el texto confirmado desde Configuración antes de salir.
 
+Para limpiar la transcripción, detén la escucha, toca la goma de borrar junto al botón de giro y confirma. La versión de la aplicación aparece debajo del selector de idioma.
+
 ### Giro de pantalla
 
 Puedes apuntar el micrófono inferior del teléfono hacia quien habla y seguir leyendo los subtítulos al derecho.
 
 - **Manual (predeterminado).** Toca la flecha circular junto a Configuración para girar los subtítulos y los controles 180° sin interrumpir la transcripción. Tócala de nuevo para volver a la posición anterior. El botón también desactiva el giro automático.
 - **Automático.** Activa **Configuración → Giro automático** y permite el acceso al sensor si se solicita. Inclina un poco el teléfono para que el sensor detecte qué extremo está más alto. Si lo dejas plano, la app conserva la última orientación. Si el sensor no está disponible, usa la flecha.
+
+### Colores por hablante en Web Speech (experimental)
+
+En Chrome de escritorio 135 o posterior, detén la escucha, abre **Configuración**, selecciona **Web Speech API** y activa **Distinguir hablantes (experimental)**. La opción viene desactivada y es independiente de la de Deepgram. CaptionThem recuerda tu elección. Esta función no está disponible en Safari ni en Chrome para Android.
+
+Cuando alguien vuelve a hablar, CaptionThem intenta aplicar el mismo color a toda su frase. Para ello, estima el tono y el brillo de la voz a partir del audio del micrófono. El análisis se realiza en el dispositivo y mantiene hasta seis perfiles temporales en memoria. Cada sesión comienza sin perfiles. CaptionThem no guarda grabaciones, aunque el navegador puede enviar el audio a su proveedor de reconocimiento.
+
+Si el análisis falla, la transcripción puede continuar sin colores. Las frases breves, ambiguas o agrupadas pueden quedar sin asignar. Las voces similares o superpuestas, los cambios de tono y los retrasos del reconocimiento pueden causar errores de atribución. Revisa las etiquetas antes de compartir el texto copiado o descargado.
+
+Para evaluar la precisión, alternen dos personas durante 20 frases e incluyan pausas. Anoten por separado cuántas veces se conserva el color correcto, se asigna uno equivocado o la frase queda sin color. Repitan con ruido de fondo y con voces de tono similar.
 
 ### Supresión de ruido del micrófono
 

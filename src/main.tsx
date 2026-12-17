@@ -2,12 +2,13 @@ import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {version} from "../package.json"
 import {AudioLines,Settings2,Mic,Square,X,Copy,Download,Eraser,Trash2,ChevronDown,ArrowDown,Heart,RotateCw} from 'lucide-react'
-import {browser,deepgram,Recognition,canSetNoise,type Noise,type Line} from './speech'
+import {browser,deepgram,Recognition,trackInput,canSetNoise,type Noise,type Line} from './speech'
 import {save,unlock} from './vault'
 import {useRotation} from './useRotation'
 import './style.css'
 
-const defaults={automatic:false,dg:false,noise:'off' as Noise,lang:'es-CL',group:false,size:34,yellow:false,wake:true}
+const colors=['#bfa5ff','#66e0cd','#ffb995','#8dcaff','#ffa6d4','#d3ed82']
+const defaults={webVoices:false,automatic:false,dg:false,noise:'off' as Noise,lang:'es-CL',group:false,size:34,yellow:false,wake:true}
 function initial(){
   try{return {...defaults,...JSON.parse(localStorage.getItem('preferences')||'{}')} as typeof defaults}
   catch{return defaults}
@@ -25,6 +26,7 @@ function App(){
   const [prefs,set]=useState(initial)
   const {dg,noise,lang,group,size,yellow,wake}=prefs
   const rotation=useRotation(prefs.automatic)
+  const [voiceFailed,setVoiceFailed]=useState(false)
   const [actualNoise,setActualNoise]=useState<boolean>()
   const [key,setKey]=useState(''), [password,pass]=useState('')
   const [saved,remember]=useState(()=>{try{return !!localStorage.getItem('vault')}catch{return false}})
@@ -78,6 +80,7 @@ function App(){
     warn('')
     if(!window.isSecureContext)return warn('Abre CaptionThem mediante HTTPS para usar el micrófono.')
     const id=++session.current
+    setVoiceFailed(false)
     setActualNoise(undefined)
     state('Conectando')
     const events={
@@ -96,7 +99,8 @@ function App(){
       }
     }
     try{
-      const close=dg?deepgram(lang,key.trim(),group,events,noise):browser(lang,events,noise)
+      const close=dg?deepgram(lang,key.trim(),group,events,noise):browser(lang,events,noise,
+        prefs.webVoices&&trackInput?()=>{if(id===session.current)setVoiceFailed(true)}:undefined)
       stop.current=()=>{
         close()
         window.setTimeout(()=>events.end(),2500)
@@ -128,12 +132,13 @@ function App(){
         <h1>{status?status+'…':unavailable?'Configura Deepgram':'Listo para escuchar'}</h1>
         <p>{unavailable?'Este navegador no admite Web Speech.':busy?'Los subtítulos aparecerán aquí.':'Toca el micrófono para empezar.'}</p>
       </section>:<article style={{fontSize:size,color:yellow?'#ffe56b':'white'}} aria-live="polite">
-        {content.map((l,i)=><div key={i} className={i>=lines.length?'draft':''}>
-          {l.speaker!=null&&l.speaker!==content[i-1]?.speaker&&<strong style={{color:['#bfa5ff','#66e0cd','#ffb995'][l.speaker%3]}}>{label(l.speaker)}</strong>}
+        {content.map((l,i)=><div key={i} style={l.estimated&&l.speaker!=null?{color:colors[l.speaker]}:undefined} className={i>=lines.length?'draft':''}>
+          {l.speaker!=null&&l.speaker!==content[i-1]?.speaker&&<strong style={{color:colors[l.speaker%colors.length]}}>{label(l.speaker)}</strong>}
           {l.text}</div>)}
       </article>}
     </main>
     <footer>
+      {busy&&voiceFailed&&<small>El análisis de voz no está disponible. Se transcribe sin colores.</small>}
       {away&&<button className="latest" onClick={bottom}><ArrowDown/>Volver al final</button>}
       {error&&<p role="alert">{error}
         {error.startsWith('Web Speech')&&<button onClick={async e=>{
@@ -156,7 +161,11 @@ function App(){
         {busy&&<p>Detén la escucha para cambiar el motor o el idioma.</p>}
         <label>Motor de voz<select value={dg?'dg':'web'} onChange={e=>{set({...prefs,dg:e.target.value==='dg'});warn('');notify('')}}>
           <option value="web">Web Speech API · Gratis</option><option value="dg">Deepgram · Nova-3</option></select></label>
-        {!dg?<p>El navegador puede enviar audio a su servicio de reconocimiento. No se necesita clave.</p>:<>
+        {!dg?<>
+          <p>El navegador puede enviar audio a su servicio de reconocimiento. No se necesita clave.</p>
+          <label>Distinguir hablantes (experimental)<input type="checkbox" disabled={!trackInput} checked={trackInput&&prefs.webVoices} onChange={e=>set({...prefs,webVoices:e.target.checked})}/></label>
+          <p>{trackInput?'Estima colores por voz durante cada escucha. Puede confundir voces similares o dejar frases sin color. El análisis es local y no guarda audio.':'Para probar los colores por voz, usa Chrome 135 o posterior en un computador.'}</p>
+        </>:<>
           <p>El audio va directamente a Deepgram y consume saldo de tu cuenta. Usa una clave de permisos limitados. <a href="https://console.deepgram.com/" target="_blank" rel="noreferrer">Obtener clave</a></p>
           <label>API Key de Deepgram<input type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)} placeholder="Solo en memoria por defecto"/></label>
           {(!saved||!key)&&<><label>{saved?'Contraseña para desbloquear':'Contraseña para guardar la clave (opcional)'}<input type="password" autoComplete="new-password" value={password} onChange={e=>pass(e.target.value)}/></label>
