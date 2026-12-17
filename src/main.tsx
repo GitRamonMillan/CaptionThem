@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {AudioLines,Settings2,Mic,Square,X,Copy,Download,Trash2,ChevronDown,ArrowDown,Heart,RotateCw} from 'lucide-react'
+import {version} from "../package.json"
+import {AudioLines,Settings2,Mic,Square,X,Copy,Download,Eraser,Trash2,ChevronDown,ArrowDown,Heart,RotateCw} from 'lucide-react'
 import {browser,deepgram,Recognition,canSetNoise,type Noise,type Line} from './speech'
 import {save,unlock} from './vault'
 import {useRotation} from './useRotation'
@@ -37,6 +38,12 @@ function App(){
   const content=[...lines,...draft]
   const label=(n:number)=>'Persona '+(n+1)
   const transcript=lines.map(l=>(l.speaker==null?'':label(l.speaker)+' — ')+l.text).join('\n')
+  function clearTranscript(){
+    if(confirm('¿Borrar la transcripción?')){
+      write([])
+      bottom()
+    }
+  }
   function settings(){
     notify('')
     dialog.current?.showModal()
@@ -106,6 +113,7 @@ function App(){
   return <div className={'app '+(live?'live ':'')+(rotation.flipped?'flipped':'')}>
     <header><span className="brand"><AudioLines size={30} strokeWidth={2.6}/>CaptionThem</span>
       <div className="tools">
+        <button aria-label="Limpiar texto" title="Limpiar texto" disabled={busy||!transcript} onClick={clearTranscript}><Eraser/></button>
         <button aria-label="Girar pantalla 180 grados" title="Girar 180° y usar modo manual" aria-pressed={rotation.flipped}
           onClick={()=>{set({...prefs,automatic:false});rotation.manual()}}><RotateCw/></button>
         <button aria-label="Configuración" onClick={settings}><Settings2/></button>
@@ -140,6 +148,7 @@ function App(){
         <button aria-label="Ampliar texto" disabled={size>=62} onClick={()=>set({...prefs,size:size+4})}>A+</button>
       </div>
       <button className="provider" onClick={settings}><i/>{busy?status+' · ':''}{dg?'Deepgram':'Web Speech API'} · {lang==='es-CL'?(dg?'Español LATAM':'Español (Chile)'):lang==='es'?'Español':'Inglés'}<ChevronDown size={15}/></button>
+      <small className="version">v{version}</small>
     </footer>
     <dialog ref={dialog} aria-label="Configuración" onClose={()=>pass('')}>
       <header><h2>Configuración</h2><button aria-label="Cerrar" onClick={()=>dialog.current?.close()}><X/></button></header>
@@ -180,7 +189,7 @@ function App(){
       {transcript&&<div className="actions">
         <button onClick={async()=>{try{await navigator.clipboard.writeText(transcript);notify('Texto copiado.')}catch{notify('No se pudo copiar. Prueba descargar el TXT.')}}}><Copy/>Copiar</button>
         <button onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([transcript],{type:'text/plain'}));a.download='CaptionThem.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}><Download/>TXT</button>
-        <button disabled={busy} onClick={()=>{if(confirm('¿Borrar la transcripción?')){write([]);bottom()}}}><Trash2/>Borrar</button>
+        <button disabled={busy} onClick={clearTranscript}><Trash2/>Borrar</button>
       </div>}
       <section className="support">
         <h3>Apoya el proyecto</h3>
