@@ -47,6 +47,7 @@ test('Deepgram con audio sintético y socket simulado',async({page})=>{
   })
   await page.goto('/')
   await page.getByLabel('Configuración').first().click()
+  await expect(page.getByLabel(/Distinguir hablantes/)).toHaveCount(0)
   await page.getByLabel('Motor de voz').selectOption('dg')
   await page.getByLabel('API Key de Deepgram').fill('fake-secret')
   await page.getByLabel('Contraseña').fill('password123')
@@ -176,54 +177,4 @@ test('giro automático estable con el teléfono plano y cambio a manual',async({
   await expect(rotate).toHaveAttribute('aria-pressed','true')
   await page.getByLabel('Configuración').first().click()
   await expect(page.getByLabel('Giro automático')).not.toBeChecked()
-})
-
-test('colores experimentales de Web Speech, retorno de voz y fallo del analizador',async({page})=>{
-  await page.addInitScript(()=>{
-    let hz=120
-    AnalyserNode.prototype.getFloatTimeDomainData=function(buffer){
-      for(let i=0;i<buffer.length;i++)buffer[i]=.2*Math.sin(2*Math.PI*hz*i/16000)
-    }
-    Object.assign(window,{SpeechRecognition:class {
-      onstart!:()=>void
-      onend!:()=>void
-      onresult!:(event:unknown)=>void
-      start(){
-        Object.assign(window,{say:(text:string,next:number)=>{
-          this.onresult({resultIndex:0,results:[{0:{transcript:text},isFinal:true}]})
-          hz=next
-        }})
-        this.onstart()
-      }
-      stop(){this.onend()}
-    }})
-  })
-  await page.goto('/')
-  await page.getByLabel('Configuración').first().click()
-  const option=page.getByLabel('Distinguir hablantes (experimental)')
-  await expect(option).not.toBeChecked()
-  await option.check()
-  await page.getByLabel('Motor de voz').selectOption('dg')
-  await expect(option).toHaveCount(0)
-  await expect(page.getByLabel('Distinguir hablantes (coste extra)')).not.toBeChecked()
-  await page.getByLabel('Motor de voz').selectOption('web')
-  await page.reload()
-  await page.getByLabel('Iniciar').click()
-  await expect(page.getByText(/Escuchando ·/)).toBeVisible()
-  for(const [text,next] of [['Hola',220],['Buenas',121],['Volví',0],['Sin voz',0]] as const){
-    await page.waitForTimeout(750)
-    await page.evaluate(args=>Reflect.get(window,'say')(...args),[text,next])
-  }
-  await expect(page.locator('article strong')).toHaveText(['Persona 1','Persona 2','Persona 1'])
-  const colors=await page.locator('article div').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).color))
-  expect(colors[0]).toBe(colors[2])
-  expect(colors[0]).not.toBe(colors[1])
-  expect(colors[3]).toBe('rgb(255, 255, 255)')
-  await page.getByLabel('Detener').click()
-  await page.evaluate(()=>{Object.assign(window,{AudioContext:undefined})})
-  await page.getByLabel('Iniciar').click()
-  await expect(page.getByText(/Se transcribe sin colores/)).toBeVisible()
-  await page.evaluate(()=>Reflect.get(window,'say')('Sin filtro',0))
-  await expect(page.locator('article div').last()).toHaveText('Sin filtro')
-  await page.getByLabel('Detener').click()
 })

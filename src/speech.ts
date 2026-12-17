@@ -1,5 +1,4 @@
-import {analyzeVoices} from './voices'
-export type Line = {text:string; speaker?:number; estimated?:boolean}
+export type Line = {text:string; speaker?:number}
 type Events = {
   noise:(enabled:boolean|undefined)=>void
   reconnecting:()=>void
@@ -10,8 +9,8 @@ type Events = {
 export const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
 // Older engines silently ignore start(track). Avoid opening a second microphone there.
 const chromeVersion=Number(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1])
-export const trackInput=chromeVersion>=135 && !/Android|Mobile/.test(navigator.userAgent)
 export function canSetNoise(dg:boolean){
+  const trackInput=chromeVersion>=135 && !/Android|Mobile/.test(navigator.userAgent)
   return !!navigator.mediaDevices?.getSupportedConstraints().noiseSuppression && (dg||trackInput)
 }
 export type Noise='off'|'on'|'auto'
@@ -20,20 +19,14 @@ function microphone(noise:Noise){
   if(noise!=='auto')audio.noiseSuppression={ideal:noise==='on'}
   return navigator.mediaDevices.getUserMedia({audio})
 }
-export function browser(lang:string, events:Events,noise:Noise,onVoiceFailure?:()=>void){
-  const analyze=trackInput&&onVoiceFailure
-  const filtered=noise!=='auto'&&canSetNoise(false)
-  let voices:ReturnType<typeof analyzeVoices>|undefined
+export function browser(lang:string, events:Events,noise:Noise){
   let track:MediaStreamTrack|undefined
   function end(message?:string){
     stopped=true
-    voices?.close()
     track?.stop()
     events.end(message)
   }
   function start(){
-    started=true
-    voices?.reset()
     if(track)recognition.start(track)
     else recognition.start()
   }
@@ -41,7 +34,6 @@ export function browser(lang:string, events:Events,noise:Noise,onVoiceFailure?:(
   recognition.lang=lang
   recognition.continuous=true
   recognition.interimResults=true
-  let started=false
   let stopped=false, timer=0, silent=0
   let receivedSpeech=false, retry=false
   recognition.onstart=events.ready
@@ -50,14 +42,7 @@ export function browser(lang:string, events:Events,noise:Noise,onVoiceFailure?:(
     receivedSpeech=true
     const pending=[]
     for(let i=resultIndex;i<results.length;i++){
-      const line:Line={text:results[i][0].transcript.trim()}
-      // Web Speech supplies no word timing. Only attribute a single result.
-      if(voices&&line.text){
-        if(results.length-resultIndex===1){
-          line.speaker=voices.speaker(results[i].isFinal)
-          line.estimated=line.speaker!=null
-        }else voices.reset()
-      }
+      const line={text:results[i][0].transcript.trim()}
       if(results[i].isFinal) events.update([line],true)
       else pending.push(line)
     }
@@ -88,34 +73,19 @@ export function browser(lang:string, events:Events,noise:Noise,onVoiceFailure?:(
       try{start()}catch{end('No se pudo reanudar el reconocimiento.')}
     },delay)
   }
-  if(filtered||analyze){
+  if(noise!=='auto'&&canSetNoise(false)){
     void microphone(noise).then(stream=>{
       track=stream.getAudioTracks()[0]
       if(stopped)return track.stop()
-      if(analyze){
-        try{voices=analyzeVoices(stream,analyze)}catch{analyze()}
-      }
       events.noise(track.getSettings().noiseSuppression)
       track.onended=()=>{recognition.abort();end('Se desconectó el micrófono.')}
       start()
-    }).catch(()=>{
-      if(stopped)return
-      if(analyze){
-        voices?.close()
-        voices=undefined
-        track?.stop()
-        track=undefined
-        analyze()
-        try{start();return}catch{/* Report microphone error below. */}
-      }
-      end('No se pudo usar el micrófono. Revisa los permisos o selecciona Automática en Supresión de ruido.')
-    })
+    }).catch(()=>end('No se pudo usar el micrófono. Revisa los permisos o selecciona Automática en Supresión de ruido.'))
   }else start()
   return ()=>{
     stopped=true
-    if(timer||!started){clearTimeout(timer);end();return}
+    if(timer||(!track&&noise!=='auto'&&canSetNoise(false))){clearTimeout(timer);end();return}
     recognition.stop()
-    voices?.close()
     track?.stop()
   }
 }

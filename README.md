@@ -45,7 +45,9 @@ The tests simulate speech and intercept the WebSocket connection, so they use no
 
 Deploy the contents of `dist/` to a static site served over HTTPS. Open the site in Safari or Chrome, allow microphone access, and tap the center button. You can add the app to your home screen. Accessing a local IP address over plain HTTP prevents mobile microphone access. Keep the page visible during the session. The cached interface can open offline, but speech recognition may require an internet connection.
 
-Web Speech is the default engine. Availability depends on your browser, which may send audio to its recognition service. For group conversations, select Deepgram in Settings (**Configuración**), enter your own API key, and enable speaker identification (**Distinguir hablantes**). Audio goes directly to Deepgram and may incur charges. The app never switches to a paid engine automatically. Speaker labels distinguish voices and may change when people speak at the same time. For Chilean Spanish, the app uses `es-CL` with Web Speech and `es-419` with Deepgram.
+Web Speech is the default engine. Availability depends on your browser, which may send audio to its recognition service.
+
+**Distinguir hablantes** (speaker identification) is available only with Deepgram. Stop listening, open **Configuración**, select **Deepgram** under **Motor de voz**, enter your API key and enable **Distinguir hablantes**. Audio goes directly to Deepgram and may incur charges. The app never switches to a paid engine automatically. Speaker labels distinguish voices and may change when people speak at the same time. For Chilean Spanish, the app uses `es-CL` with Web Speech and `es-419` with Deepgram.
 
 Your key stays in memory unless you save it with a password using PBKDF2 and AES-GCM in `localStorage`. Use a project with limited permissions and a spending cap. Encryption cannot protect an unlocked key from malicious scripts. There is no password recovery option. You can delete the key in Settings. Reloading the page clears the transcript. Copy or download the confirmed text from Settings before leaving.
 
@@ -57,16 +59,6 @@ Point the phone’s bottom microphone toward the person speaking while keeping t
 
 - **Manual (default).** Tap the circular arrow next to Settings to turn the captions and controls 180° without interrupting transcription. Tapping it again reverses the turn. The button also turns off automatic rotation.
 - **Automatic.** Enable **Configuración → Giro automático** and allow sensor access if prompted. Tilt the phone slightly so the sensor can detect which end is higher. On a flat surface, the app keeps the last orientation. If the sensor is unavailable, use the arrow.
-
-### Experimental speaker colors for Web Speech
-
-In desktop Chrome 135+, stop listening and enable **Configuración → Web Speech API → Distinguir hablantes (experimental)**. The switch defaults to off and is independent of Deepgram. CaptionThem remembers the switch. Each new listening session starts with empty voice profiles.
-
-When someone speaks again, CaptionThem tries to reuse their color for the whole caption. This feature is unavailable in Safari and Chrome for Android. If the analyzer fails to start, transcription can continue without speaker colors.
-
-The app estimates pitch and brightness locally from the microphone track used by Web Speech. It keeps up to six profiles in memory and stores no audio. The browser may still send speech to its recognition provider. Short, ambiguous or grouped results can remain uncolored. Delayed results, similar voices, changes in pitch and overlapping speech can cause incorrect labels, including in copied or exported text.
-
-To evaluate accuracy, alternate two speakers for 20 phrases, including returns after pauses. Count correct returns, wrong colors and uncolored phrases separately. Repeat with background noise and with speakers of similar pitch.
 
 ### Microphone noise suppression
 
@@ -131,7 +123,9 @@ Las pruebas usan voz simulada y un WebSocket interceptado. No consumen saldo. La
 
 Publica el contenido de dist/ en un sitio estático HTTPS. Abre el sitio en Safari o Chrome, permite el micrófono y toca el botón central. Puedes añadir la app a la pantalla de inicio. Una IP local por HTTP no sirve para el micrófono móvil. Mantén la página visible durante la sesión. La caché permite abrir la interfaz sin conexión, pero el reconocimiento puede requerir Internet.
 
-Web Speech es el motor inicial. Su disponibilidad depende del navegador y puede enviar audio a su servicio de reconocimiento. Para conversaciones grupales selecciona Deepgram en Configuración, introduce tu propia clave y activa Distinguir hablantes. El audio sale hacia Deepgram y puede generar cargos. No hay cambio automático a un motor de pago. Las etiquetas distinguen voces y pueden cambiar cuando se solapan. La interfaz usa es-CL para Web Speech y es-419 para Deepgram.
+Web Speech es el motor inicial. Su disponibilidad depende del navegador y puede enviar audio a su servicio de reconocimiento.
+
+**Distinguir hablantes** solo está disponible con Deepgram. Detén la escucha, abre **Configuración**, selecciona **Deepgram** en **Motor de voz**, introduce tu clave de API y activa **Distinguir hablantes**. El audio sale hacia Deepgram y puede generar cargos. No hay cambio automático a un motor de pago. Las etiquetas distinguen voces y pueden cambiar cuando se solapan. La interfaz usa es-CL para Web Speech y es-419 para Deepgram.
 
 La clave solo vive en memoria salvo que la guardes con contraseña (PBKDF2 y AES-GCM en localStorage). Usa un proyecto con permisos y gasto limitados. El cifrado no protege una clave desbloqueada frente a scripts maliciosos. No hay recuperación de contraseña. Puedes eliminar la clave en Configuración. La transcripción se pierde al recargar. Copia o descarga el texto confirmado desde Configuración antes de salir.
 
@@ -143,16 +137,6 @@ Puedes apuntar el micrófono inferior del teléfono hacia quien habla y seguir l
 
 - **Manual (predeterminado).** Toca la flecha circular junto a Configuración para girar los subtítulos y los controles 180° sin interrumpir la transcripción. Tócala de nuevo para volver a la posición anterior. El botón también desactiva el giro automático.
 - **Automático.** Activa **Configuración → Giro automático** y permite el acceso al sensor si se solicita. Inclina un poco el teléfono para que el sensor detecte qué extremo está más alto. Si lo dejas plano, la app conserva la última orientación. Si el sensor no está disponible, usa la flecha.
-
-### Colores por hablante en Web Speech (experimental)
-
-En Chrome de escritorio 135 o posterior, detén la escucha, abre **Configuración**, selecciona **Web Speech API** y activa **Distinguir hablantes (experimental)**. La opción viene desactivada y es independiente de la de Deepgram. CaptionThem recuerda tu elección. Esta función no está disponible en Safari ni en Chrome para Android.
-
-Cuando alguien vuelve a hablar, CaptionThem intenta aplicar el mismo color a toda su frase. Para ello, estima el tono y el brillo de la voz a partir del audio del micrófono. El análisis se realiza en el dispositivo y mantiene hasta seis perfiles temporales en memoria. Cada sesión comienza sin perfiles. CaptionThem no guarda grabaciones, aunque el navegador puede enviar el audio a su proveedor de reconocimiento.
-
-Si el análisis falla, la transcripción puede continuar sin colores. Las frases breves, ambiguas o agrupadas pueden quedar sin asignar. Las voces similares o superpuestas, los cambios de tono y los retrasos del reconocimiento pueden causar errores de atribución. Revisa las etiquetas antes de compartir el texto copiado o descargado.
-
-Para evaluar la precisión, alternen dos personas durante 20 frases e incluyan pausas. Anoten por separado cuántas veces se conserva el color correcto, se asigna uno equivocado o la frase queda sin color. Repitan con ruido de fondo y con voces de tono similar.
 
 ### Supresión de ruido del micrófono
 
